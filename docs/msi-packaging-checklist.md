@@ -261,6 +261,6 @@ MSI / setup.exe 的价值就在这里：**提权 + 原子化 + 回滚 + 卸载�
 
 ### 6.3 已知构建坑
 
-- `dotnet build -r win-x64` 之前必须先 `dotnet restore` **`PocketNAS.FtpsService` 单独一次**，否则嵌套 publish 报 `NETSDK1047`（assets 里没有 `net8.0/win-x64`）。
+- `dotnet build -r win-x64` 之前必须先 `dotnet restore` **`PocketNAS.FtpsService` 单独一次**，否则嵌套 publish 报 `NETSDK1047`（assets 里没有 `net10.0/win-x64`）。
 - 嵌套 publish 在 `PublishDir` 被外部覆盖时**不会带 `web\*.html`**，`build.ps1` 里单独补了一次；否则装出来的 WebDAV 服务没有浏览页。
 - `.iss` 的 Pascal 注释里不能写 `{app}` 这类花括号，会被当成嵌套注释，编译报 `Syntax error`。

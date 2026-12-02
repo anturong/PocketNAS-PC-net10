@@ -56,7 +56,7 @@ curl -s -x socks5://127.0.0.1:3067 \
 Two .NET 8 projects in one solution (`WebDAVService.sln`), zero external runtime dependencies. Both default to `SelfContained=true` in csproj.
 
 ### WebDAVService (Console → Windows Service)
-- **Program.cs** — Entry point. `Host.CreateDefaultBuilder` + `UseWindowsService()` + Serilog file logging to `logs/service.log`. Target: `net8.0`.
+- **Program.cs** — Entry point. `Host.CreateDefaultBuilder` + `UseWindowsService()` + Serilog file logging to `logs/service.log`. Target: `net10.0`.
 - **Worker.cs** — `BackgroundService`. Loads config via `WebDAVConfig.Load()`, starts `WebDAVServer`.
 - **Config.cs** — JSON config loader. Uses `JsonDocument.Parse` with hand-written field mapping (NOT `JsonSerializer.Deserialize<WebDAVConfig>`) to avoid circular-deserialization bugs. Reads `webdav_config.json` from exe directory. Static factory `Load()` + `Save()`. Also defines `UserInfo` class (duplicated in ConfigHelper.cs).
 - **WebDAVServer.cs** — Core WebDAV server via `HttpListener`. Dual auth: session cookie (browser) + Basic Auth (WebDAV clients). Handles all WebDAV methods: OPTIONS, PROPFIND, GET, HEAD, PUT, DELETE, MKCOL, COPY, MOVE, PROPPATCH, LOCK, UNLOCK, plus a SPA-only **POST = 打包下载** (streams a `ZipArchive` over a chunked response). Read-only user enforcement. Health check timer every 20 minutes.
@@ -65,7 +65,7 @@ Two .NET 8 projects in one solution (`WebDAVService.sln`), zero external runtime
 - **CertificateHelper.cs** — Self-signed SSL cert creation + `netsh http add sslcert` binding for HTTPS. Cert stored in LocalMachine\My store, bound to port via netsh.
 
 ### WebDAVConfigurator (WPF GUI)
-- **Program.cs** — Entry + admin elevation. Detects `--install`/`--uninstall`/`--restart` args, reruns with `runas` for UAC via `Process.Start(Verb="runas")`. Target: `net8.0-windows`.
+- **Program.cs** — Entry + admin elevation. Detects `--install`/`--uninstall`/`--restart` args, reruns with `runas` for UAC via `Process.Start(Verb="runas")`. Target: `net10.0-windows`.
 - **MainWindow.xaml + MainWindow.xaml.cs** — WPF dark-theme UI with 2-column control panel (settings card + user management card left, service controls bottom-left, log console right). Color-coded log console (RichTextBox, 500-line cap). Uses `System.Windows.Forms.FolderBrowserDialog` via WinForms interop for folder picking.
 - **ServiceHelper.cs** — Service lifecycle via `sc.exe`. Creates service with auto-start, description, failure recovery (3x restart/5s). Cleans up SSL cert binding on uninstall.
 - **FirewallHelper.cs** — `netsh advfirewall` rule management for service ports.

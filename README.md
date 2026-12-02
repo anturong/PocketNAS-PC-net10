@@ -92,8 +92,8 @@ PocketNAS-PC.exe --shot out.png --module=ssh
 每个输出目录都是**自包含**的：配置按程序自身位置推算，整个目录可以整体搬走。
 
 ```
-bin\Debug\net8.0-windows\service\ftps\ftps_config.json     ← Debug 的配置
-bin\Release\net8.0-windows\service\ftps\ftps_config.json   ← Release 的配置
+bin\Debug\net10.0-windows\service\ftps\ftps_config.json     ← Debug 的配置
+bin\Release\net10.0-windows\service\ftps\ftps_config.json   ← Release 的配置
 ```
 
 两份互不影响，改动 Debug 的配置不会影响 Release，反之亦然。

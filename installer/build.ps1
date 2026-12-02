@@ -47,7 +47,7 @@ function Find-Iscc {
 $iscc = Find-Iscc
 Write-Host "ISCC: $iscc" -ForegroundColor Cyan
 
-# 1. 构建。RID 需要先还原，否则 FtpsService 的 assets 里没有 net8.0/win-x64 目标
+# 1. 构建。RID 需要先还原，否则 FtpsService 的 assets 里没有 net10.0/win-x64 目标
 Push-Location $repo
 try {
     Write-Host "== restore ==" -ForegroundColor Cyan
@@ -65,7 +65,7 @@ try {
     $app = Join-Path $stage "app"
     New-Item -ItemType Directory -Path $app -Force | Out-Null
 
-    $built = Join-Path $repo "src\PocketNAS.PC\bin\$Configuration\net8.0-windows\win-x64"
+    $built = Join-Path $repo "src\PocketNAS.PC\bin\$Configuration\net10.0-windows\win-x64"
     Write-Host "== stage ==" -ForegroundColor Cyan
     Copy-Item -Path "$built\*" -Destination $app -Recurse -Force
 
