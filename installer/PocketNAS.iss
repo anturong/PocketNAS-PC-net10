@@ -1,4 +1,4 @@
-; PocketNAS PC 端安装包（Inno Setup 6）
+﻿; PocketNAS PC 端安装包（Inno Setup 6）
 ;
 ; 目标（对应 docs/msi-packaging-checklist.md 的主线）：
 ;   - 落地到 Program Files，绝不落到网盘 / 云同步目录（P10 / P12）
@@ -57,7 +57,10 @@ WizardStyle=modern
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-CloseApplications=yes
+; 主程序要能从托盘静默常驻；CloseApplications=yes 会让安装器强杀进程，
+; 但托盘进程由计划任务拉起，强杀后任务会立刻重拉，安装卡死。改为 no，
+; 由下面 [Code] 的 ssInstall 阶段显式停进程 + 停任务来闭环。
+CloseApplications=no
 RestartApplications=no
 AllowNoIcons=yes
 VersionInfoVersion={#MyAppVersion}
@@ -78,6 +81,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 ; 新装的 service\web 资源没有任何进程读，表现为「网页改了但装完还是老样子」。
 ; 服务是核心功能，默认就该勾。
 Name: "installservice"; Description: "注册并启动 WebDAV / FTPS 服务（开机自启，无人登录也能访问）"; GroupDescription: "服务："
+; 托盘常驻：装完创建计划任务（AtLogOn + HighestAvailable + 当前交互用户），
+; 登录即静默常驻、不弹 UAC。默认勾选（投屏接收端需要常驻）。
+Name: "autostart"; Description: "托盘常驻并开机自启（登录即运行，接收手机投屏）"; GroupDescription: "启动方式："
 
 [Files]
 ; 整目录铺开；用户自己改出来的配置和共享数据不在包里，不会被覆盖
@@ -102,17 +108,60 @@ Filename: "{app}\{#MyAppExeName}"; Description: "启动 {#MyAppName}"; Flags: no
 var
   RemoveUserData: Boolean;
 
+{ ---------- 小工具 ---------- }
+
+function RunHidden(const Exe, Params: String): Integer;
+begin
+  Exec(Exe, Params, '', SW_HIDE, ewWaitUntilTerminated, Result);
+end;
+
 { 装完服务后留下的标记：卸载时凭它判断这两个服务是不是本安装包注册的 }
 function ServiceFlagPath: String;
 begin
   Result := ExpandConstant('{app}\service\.setup-installed-services');
 end;
 
-{ ---------- 小工具 ---------- }
-
-function RunHidden(const Exe, Params: String): Integer;
+{ 计划任务名与标记：托盘常驻用，卸载时凭标记删任务 }
+function AutostartTaskName: String;
 begin
-  Exec(Exe, Params, '', SW_HIDE, ewWaitUntilTerminated, Result);
+  Result := 'PocketNAS-PC-Autostart';
+end;
+
+function AutostartFlagPath: String;
+begin
+  Result := ExpandConstant('{app}\.setup-autostart-task');
+end;
+
+{ ---------- 托盘常驻：计划任务 ---------- }
+
+{ 停掉主程序所有进程：安装/升级前必须停，否则 exe 被占用。
+  只停本安装目录的 exe，不误杀别处的同名进程。 }
+procedure StopAppProcesses;
+var
+  Exe: String;
+begin
+  Exe := ExpandConstant('{app}\{#MyAppExeName}');
+  RunHidden('taskkill.exe', '/F /IM "{#MyAppExeName}" /T');
+  Sleep(800);
+end;
+
+{ 创建/更新开机自启计划任务：
+  /SC ONLOGON 登录时触发；/RL HIGHEST 以最高权限运行（满足 manifest 且不弹 UAC）；
+  /RU 当前交互用户（不能用 SYSTEM，否则托盘和播放器在 Session 0 看不见）；
+  /F 覆盖同名任务（升级改路径后重写任务动作）。 }
+function CreateAutostartTask: Boolean;
+var
+  Exe, Params: String;
+begin
+  Exe := ExpandConstant('{app}\{#MyAppExeName}');
+  Params := '/Create /TN "' + AutostartTaskName + '" /TR "\"' + Exe + '\"" ' +
+            '/SC ONLOGON /RL HIGHEST /RU "' + ExpandConstant('{username}') + '" /F';
+  Result := RunHidden('schtasks.exe', Params) = 0;
+end;
+
+function DeleteAutostartTask: Boolean;
+begin
+  Result := RunHidden('schtasks.exe', '/Delete /TN "' + AutostartTaskName + '" /F') = 0;
 end;
 
 { 系统里是否已注册过这个服务。
@@ -206,6 +255,10 @@ var
 begin
   if CurStep = ssInstall then
   begin
+    { 顺序关键：先禁用计划任务再停进程，否则停掉的进程会被 ONLOGON 任务重拉。 }
+    if FileExists(AutostartFlagPath) then
+      DeleteAutostartTask;
+    StopAppProcesses;
     RunHidden('net.exe', 'stop "{#WebDavSvcName}"');
     RunHidden('net.exe', 'stop "{#FtpsSvcName}"');
     Sleep(1500);
@@ -241,6 +294,29 @@ begin
                '失败详情见 %TEMP%\webdav_elevated_error.log 与 ftps_elevated_error.log。',
                mbError, MB_OK);
     end;
+
+    { 托盘常驻：勾选了 autostart 才建任务。
+      创建失败要显式告知——不能让"默认勾选成功"掩盖任务没建起来，
+      否则用户以为装好了常驻，实际登录什么都不会发生。 }
+    if WizardIsTaskSelected('autostart') then
+    begin
+      if CreateAutostartTask then
+        SaveStringToFile(AutostartFlagPath, '1', False)
+      else if not WizardSilent then
+        MsgBox('托盘常驻的计划任务创建失败。' + #13#10#13#10 +
+               '程序本身已装好，可以手动启动；开机自启未生效。' + #13#10 +
+               '请检查组策略 / 安全软件是否拦截了 schtasks。',
+               mbError, MB_OK);
+    end;
+  end
+  else if (CurStep = ssDone) and WizardIsTaskSelected('autostart') and (not WizardSilent) then
+  begin
+    { 评审 q4：默认勾选常驻后，必须让用户知道投屏确认的行为边界 }
+    MsgBox('托盘常驻已启用：登录即自动运行，不弹 UAC。' + #13#10#13#10 +
+           '投屏接收默认「无人值守」——手机投送直接播放、不弹确认框。' + #13#10 +
+           '如需每次投屏人工确认，打开程序 → 投屏接收 → 勾选「投屏时弹确认框」。' + #13#10#13#10 +
+           '关闭主窗口只是隐藏到托盘，投屏仍在接收；要彻底退出请右键托盘图标 → 退出。',
+           mbInformation, MB_OK);
   end;
 end;
 
@@ -252,6 +328,13 @@ var
 begin
   if CurUninstallStep = usUninstall then
   begin
+    { 先删计划任务，否则卸载后登录仍会尝试拉起已删除的 exe }
+    if FileExists(AutostartFlagPath) then
+    begin
+      DeleteAutostartTask;
+      StopAppProcesses;
+    end;
+
     { 只有本安装包注册过服务才删；否则会把便携版 / 开发目录里的同名服务一起删掉 }
     if FileExists(ServiceFlagPath) then
     begin
