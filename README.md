@@ -4,7 +4,7 @@
   <img src="src/PocketNAS.PC/Assets/brand/pocketnas_256.png" width="88" height="88" alt="PocketNAS">
 </p>
 
-PocketNAS 的 Windows 桌面端合集：把原先分散的 WebDAV 管理器和 SSH 配置助手合并成一个程序，并预留 FTPS / DLNA 模块位。
+PocketNAS 的 Windows 桌面端合集：把原先分散的 WebDAV 管理器和 SSH 配置助手合并成一个程序，含 FTPS 与「投屏接收」（原 DLNA 预留位，已实现）。
 
 > 标志、配色与网页版面的定稿记录见 [`brand/LOGO.md`](brand/LOGO.md)（含 SVG 矢量源与构造尺寸）和 [`docs/brand-and-layout.md`](docs/brand-and-layout.md)。
 
@@ -15,7 +15,7 @@ PocketNAS 的 Windows 桌面端合集：把原先分散的 WebDAV 管理器和 S
 | ① | WebDAV | 已接入 | easy_webdav（v1.2.4） |
 | ② | SSH | 已接入 | SshHelper（v1.04） |
 | ③ | FTPS | 已接入 | FtpsServer（新写） |
-| ④ | DLNA | 预留，方向已存档（投屏接收），未开工 | — |
+| ④ | 投屏接收 | 已实现 | 自研 SSDP 发现 + 局域网 `/cast`（原 DLNA 预留位） |
 
 ## 界面
 
@@ -133,7 +133,7 @@ bin\Release\net10.0-windows\service\ftps\ftps_config.json   ← Release 的配�
 | `docs` | 文档、计划、README |
 | `chore` | 杂项（并入上游、清理） |
 
-模块 scope 用 `shell` / `webdav` / `ssh` / `ftps` / `dlna` / `shared`，跨模块可省略。
+模块 scope 用 `shell` / `webdav` / `ssh` / `ftps` / `cast` / `shared`，跨模块可省略；历史提交里的 `dlna` 指现在的 `cast`（同一模块）。
 
 **提交前**
 
@@ -168,13 +168,11 @@ git push -u origin master
 
 ## 已知待办
 
-- **DLNA 模块**：未开工，方向已存档在 [docs/dlna-plan.md](docs/dlna-plan.md)
-  （手机投送 → PC 接住 → 播放器读取；已否决的路线与开工前必须先回答的 4 个问题都在里面）。
+- **投屏接收（原 DLNA 位）**：已实现——SSDP 发现 + 局域网 `/cast` 收 URL + 外部播放器/内置窗口播放；默认无人值守，确认开关持久化。早期方向存档在 [docs/dlna-plan.md](docs/dlna-plan.md)，仅作背景，不是开工清单。
 - **FTPS 证书**：当前只能自动生成，无管理入口；方案存档在 [docs/ftps-cert-plan.md](docs/ftps-cert-plan.md)
   （核心是二维码下发证书指纹做 TOFU，绕开手机装证书的麻烦）。
-- **安装包 103.3 MB，超 GitHub Release 单文件 100 MB 上限**：自包含 .NET 运行时的 Inno Setup
-  压完就这个体积。这一版 Release 只能附 framework-dependent 包（需系统装 .NET 8 Desktop Runtime），
-  完整 Setup 走网盘。方向：裁掉未用的本地化资源（`zh-Hant` / `ja` / `ko` 的 `*.resources.dll`）。
+- **安装包体积**：1.0.6 自包含包约 99.3 MB，已作为 Release 资产上传（未超 100 MB 上限）。
+  如后续要进一步瘦身，方向是裁掉未用的本地化资源（`zh-Hant` / `ja` / `ko` 的 `*.resources.dll`）。
 - 状态胶囊固定显示「就绪」，尚未接真实的 sshd / WebDAV 服务状态。
 - IP 选择下拉在网卡名较长时可能显示不全；单纯调大宽度会顶乱版面，
   后续考虑改成弹窗式选择器（点开列出「IP · 网卡类型 · 状态」再确认）。
