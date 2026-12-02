@@ -104,11 +104,11 @@
                 <Border Grid.Column="1" Style="{StaticResource Card}" Margin="4,0,0,0">
                     <StackPanel>
                         <TextBlock Text="播放与安全" Style="{StaticResource CardTitle}"/>
-                        <CheckBox x:Name="ChkConfirm" Content="首次投送时弹确认（封闭测试默认关闭）"
+                        <CheckBox x:Name="ChkConfirm" Content="投屏时弹确认框（默认关闭＝无人值守直接播放）"
                                   FontSize="12" Click="ChkConfirm_Click"/>
                         <TextBlock TextWrapping="Wrap" FontSize="10.5" Margin="0,10,0,0"
                                    Foreground="{StaticResource Fg.Hint}"
-                                   Text="优先用你指定的播放器（快进 / 进度条 / 音量 / 全屏由它提供），不可用时才回退内置窗口。只关本程序自己启动的进程；关主窗口会一并停止接收。"/>
+                                   Text="关闭时为无人值守模式：手机投送直接播放、不弹确认框，适合常驻/投屏接收端；勾选后每次投屏需人工点「允许播放」。设置已持久化，重启保留。优先用你指定的播放器（快进 / 进度条 / 音量 / 全屏由它提供），不可用时才回退内置窗口。只关本程序自己启动的进程；关主窗口会一并停止接收。"/>
                     </StackPanel>
                 </Border>
             </Grid>

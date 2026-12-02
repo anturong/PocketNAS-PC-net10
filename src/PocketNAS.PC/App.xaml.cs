@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Threading;
 using PocketNAS.PC.Cast;
 using PocketNAS.Shared;
+using Application = System.Windows.Application;
 
 namespace PocketNAS.PC;
 
@@ -10,6 +11,9 @@ public partial class App : Application
 {
     private static readonly string CrashLogPath =
         Path.Combine(AppContext.BaseDirectory, "pocketnas-crash.log");
+
+    // 单实例互斥：计划任务开机拉起 + 用户手动双击时只保留一个，第二个唤醒第一个后退出。
+    private static Mutex? _singleInstanceMutex;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -50,6 +54,18 @@ public partial class App : Application
             }
         }
 
+        // 单实例检查（放在提权子进程分支之后：那些短命进程不参与互斥）
+        _singleInstanceMutex = new Mutex(true, "PocketNAS-PC-SingleInstance", out var createdNew);
+        if (!createdNew)
+        {
+            // 已有实例在跑：静默退出，不弹窗打扰（托盘里的那个才是常驻实例）
+            Shutdown();
+            return;
+        }
+
+        // 托盘常驻：任务栏图标 + 右键菜单 + 关窗隐藏
+        TrayService.Instance.ShowBalloon("PocketNAS-PC", "已启动，投屏接收常驻中", 2000);
+
         var window = new MainWindow();
         MainWindow = window;
         window.Show();
@@ -68,10 +84,13 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        // 关掉主窗口即停止接收，不留后台监听（本版不做托盘常驻）。
+        // 真正退出时停止接收与播放器（关窗只是隐藏到托盘，不触发这里）。
         // 外部播放器也一并关：只关本程序自己启动的那个进程，不误杀用户原本开着的窗口。
         CastPlayerLauncher.CloseCurrent();
         CastReceiver.Instance.Stop();
+        TrayService.Instance.Dispose();
+        _singleInstanceMutex?.ReleaseMutex();
+        _singleInstanceMutex?.Dispose();
         base.OnExit(e);
     }
 

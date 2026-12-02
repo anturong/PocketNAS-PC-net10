@@ -8,11 +8,19 @@ using System.Windows.Media.Imaging;
 using PocketNAS.Shared;
 using PocketNAS.PC.Views;
 using WebDAVConfigurator;
+using UserControl = System.Windows.Controls.UserControl;
+using Brush = System.Windows.Media.Brush;
 
 namespace PocketNAS.PC;
 
 public partial class MainWindow : Window
 {
+    // 托盘唤醒用：只保留一个主窗口实例
+    public static MainWindow Instance { get; private set; } = null!;
+
+    // true 时才真正关闭（托盘菜单退出 / RenderShot 自截图）；点 X 只隐藏到托盘
+    private bool _allowClose;
+
     private sealed class NavModule
     {
         public required string Key { get; init; }
@@ -31,6 +39,7 @@ public partial class MainWindow : Window
 
     public MainWindow()
     {
+        Instance = this;
         InitializeComponent();
         BuildModules();
 
@@ -63,6 +72,36 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>托盘唤醒：显示并激活主窗口（已最小化则还原）。</summary>
+    public void ShowAndActivate()
+    {
+        Dispatcher.Invoke(() =>
+        {
+            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+            Show();
+            Activate();
+        });
+    }
+
+    /// <summary>
+    /// 关窗行为：点 X 只隐藏到托盘（接收器继续跑），真正退出走托盘菜单。
+    /// _allowClose 由 TrayService.Exit / 自截图流程置位。
+    /// </summary>
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        if (!_allowClose)
+        {
+            e.Cancel = true;
+            Hide();
+            TrayService.Instance.ShowBalloon("PocketNAS-PC", "已隐藏到托盘，投屏接收继续运行", 2000);
+            return;
+        }
+        base.OnClosing(e);
+    }
+
+    /// <summary>允许真正关闭窗口（托盘退出 / 自截图调用）。</summary>
+    public void AllowClose() => _allowClose = true;
+
     private void RenderShot(string path)
     {
         LogService.Info("系统", "界面自渲染快照");
@@ -80,6 +119,7 @@ public partial class MainWindow : Window
                 encoder.Save(stream);
             }
 
+            AllowClose(); // 自截图完成后要真正退出，不能被"隐藏到托盘"拦截
             Application.Current.Shutdown();
         }, System.Windows.Threading.DispatcherPriority.ContextIdle);
     }

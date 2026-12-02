@@ -97,6 +97,8 @@ public sealed class CastReceiver : IDisposable
     {
         var first = LanAddresses.Get().FirstOrDefault()
             ?? throw new InvalidOperationException("没找到局域网网卡，请先连接网络");
+        // 确认弹窗开关随配置持久化：默认关闭（常驻/无人值守时不卡住投屏）。
+        RequireConfirm = CastOptions.Load().RequireConfirm;
         Start(first.Ip, first.Nic, CastOptions.LoadPort(), StartReason.Startup);
     }
 

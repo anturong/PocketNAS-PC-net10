@@ -15,6 +15,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- 托盘只用 WinForms 的 NotifyIcon：直接引用 WinForms 桌面框架，不开 UseWindowsForms，
+         避免自动生成全局 using System.Windows.Forms 导致与 WPF 同名类型歧义 -->
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
     <PackageReference Include="QRCoder" Version="1.6.0" />
   </ItemGroup>
 

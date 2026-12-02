@@ -10,6 +10,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using FtpsServer;
 using PocketNAS.Shared;
+using UserControl = System.Windows.Controls.UserControl;
 
 namespace PocketNAS.PC.Views;
 

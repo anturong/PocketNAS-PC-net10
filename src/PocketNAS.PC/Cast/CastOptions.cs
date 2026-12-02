@@ -24,6 +24,13 @@ public sealed class CastOptions
     [JsonPropertyName("manualPlayers")]
     public List<string> ManualPlayers { get; set; } = new();
 
+    /// <summary>
+    /// 投屏确认弹窗：默认关闭（无人值守/常驻场景下不弹窗、直接允许）。
+    /// 打开后每次投屏弹「允许播放吗」确认框。2026-12-02 改为持久化，重启后保留用户选择。
+    /// </summary>
+    [JsonPropertyName("requireConfirm")]
+    public bool RequireConfirm { get; set; }
+
     private static readonly string ProgramPath =
         Path.Combine(AppContext.BaseDirectory, "cast_config.json");
 

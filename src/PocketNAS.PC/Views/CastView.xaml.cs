@@ -8,6 +8,7 @@ using System.Windows.Media;
 using Microsoft.Win32;
 using PocketNAS.PC.Cast;
 using PocketNAS.Shared;
+using UserControl = System.Windows.Controls.UserControl;
 
 namespace PocketNAS.PC.Views;
 
@@ -292,7 +293,13 @@ public partial class CastView : UserControl
     private void ChkConfirm_Click(object sender, RoutedEventArgs e)
     {
         _receiver.RequireConfirm = ChkConfirm.IsChecked == true;
-        LogService.Info("投屏接收", _receiver.RequireConfirm ? "已开启首次确认" : "已关闭首次确认");
+        // 先 Load 再改字段再整体 Save，避免冲掉同文件里的端口/播放器设置。
+        var opts = CastOptions.Load();
+        opts.RequireConfirm = _receiver.RequireConfirm;
+        CastOptions.Save(opts);
+        LogService.Info("投屏接收", _receiver.RequireConfirm
+            ? "已开启投屏确认（每次投屏弹窗，需人工点允许）"
+            : "已关闭投屏确认（无人值守/常驻模式，投屏直接播放）");
     }
 
     private void OnCastRequested(CastRequest req, string remote)
