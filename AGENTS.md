@@ -12,8 +12,9 @@
 |---|---|
 | **FTPS 不动** | 现状即定稿。不要提议重构 FTPS、不要把它换成 HTTP、不要"顺手优化"。曾做过 HTTP 与 FTP 的取流对比，结论仅作参考，不构成改造理由。 |
 | **一个功能一个 commit** | 每个 commit 只做一件事、能独立编译；完成即推送 `origin/master`。格式见 README「提交约定」。 |
-| **源仓库只读** | `ew` / `ssh` 两个 remote 的 push 地址是 `PUSH-DISABLED`，只能 fetch / subtree pull。原仓库 `easy_webdav`、`SshHelper` 不允许改动。 |
-| **程序需要管理员权限** | `app.manifest` 是 `requireAdministrator`（SSH 写 `administrators_authorized_keys`、安装服务都需要）。因此 `--shot` 自截图从普通会话启动会被拒，界面验证需人工配合。 |
+| **外部源已冻结为仓内快照** | `easy_webdav`、`SshHelper` 两个模块源码已完整并入本仓、作为独立项目直接引用，不再是 subtree 拉取状态；`ew` / `ssh` 两个 remote 已删除。两模块作为项目自有代码维护，改动不再回写外部仓库。 |
+| **程序需要管理员权限** | `app.manifest` 是 `requireAdministrator`（SSH 写 `administrators_authorized_keys`、安装服务都需要）。常驻靠安装时创建的计划任务（HighestAvailable + 当前交互用户）满足提权且不弹 UAC，不改 manifest。因此 `--shot` 自截图从普通会话启动会被拒，界面验证需人工配合。 |
+| **WebDAV / FTPS 保持服务形态** | 两模块继续以 Windows 服务运行（Generic Host + `UseWindowsService`），只随主项目升 .NET 10，运行行为与配置不变。不做"顺手优化"。 |
 | **不要删 `.workbuddy`** | 项目数据目录，非临时缓存。 |
 
 ---
@@ -30,7 +31,15 @@ dotnet build PocketNAS-PC.sln -c Debug
 dotnet build PocketNAS-PC.sln -c Debug -p:SkipWebDavService=true -p:SkipFtpsService=true
 ```
 
-产物：`src/PocketNAS.PC/bin/<Config>/net8.0-windows/PocketNAS-PC.exe`，两个服务分布在同目录 `service\` 下。
+产物：`src/PocketNAS.PC/bin/<Config>/net10.0-windows/PocketNAS-PC.exe`，两个服务分布在同目录 `service\` 下。
+
+## 2.1 本轮改造决策（2026-12-02 定稿）
+
+- **自包含**：`ew` / `ssh` remote 已删，`easy_webdav` / `SshHelper` 作为仓内独立项目维护；所有 csproj 引用均为仓内相对路径，无外部绝对路径。
+- **.NET 10**：全部 csproj `net8.0(-windows)` → `net10.0(-windows)`；WebDAV / FTPS 保持服务形态、行为不变；统一 ServiceController 版本。
+- **托盘常驻**：安装时创建计划任务（AtLogOn + HighestAvailable + 当前交互用户，非 SYSTEM），满足 manifest 提权且不弹 UAC；默认勾选；卸载删任务。manifest 保持 `requireAdministrator` 不动。
+- **投屏无人值守**：`CastReceiver` 加"无人值守自动允许投屏"开关（默认关闭）；关闭时确认弹窗逐行不变，开启时跳过弹窗 + 托盘气泡 + 日志。
+- **多用户**：计划任务按安装时的当前用户绑定，明确限定单用户支持。
 
 **Debug / Release 配置各自独立**（相对程序位置解析），但 Windows 服务全局唯一，指向最后一次「安装服务」时所在目录。详见 README 对应章节。
 

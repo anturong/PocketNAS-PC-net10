@@ -48,7 +48,7 @@ PocketNAS-PC/
 └── PocketNAS-PC.sln
 ```
 
-两个来源仓库以 `git subtree` 方式并入，各自保留完整提交历史。
+`easy_webdav`（WebDAV 服务）与 `SshHelper`（SSH）两个模块的源码已完整并入本仓，作为**仓内独立项目**直接引用，不再是从上游拉取的 subtree。`ew` / `ssh` 两个 remote 已删除，项目完全自包含，后续改动在本仓内维护、不回写外部仓库。
 
 > 动手改代码前，先读 [AGENTS.md](AGENTS.md)。那里记着不成文的约定和已经踩过的坑
 > （比如为什么按钮模板不能用 `TextBlock`、为什么 FTPS 不要动）。
@@ -142,18 +142,16 @@ dotnet build PocketNAS-PC.sln -c Release --nologo   # 必须 0 错误
 git status                                          # 确认没有误加的产物
 ```
 
-## 与上游同步
+## 模块源码与自包含
+
+两模块的源码在本仓内维护，无需外部 remote 即可完整构建：
 
 ```bash
-git subtree pull --prefix=easy_webdav ew master --squash
-git subtree pull --prefix=SshHelper   ssh master --squash
+dotnet build PocketNAS-PC.sln -c Release --nologo   # 必须 0 错误
+git status                                          # 确认没有误加的产物
 ```
 
-> `ew` / `ssh` 两个 remote 只用于拉取：它们的 push 地址已被设为 `PUSH-DISABLED`，
-> 这是刻意的——原仓库不做任何回写，误执行 push 只会报错，不会污染上游。
-
-> 注意：并入后对两个子目录内部做了结构性改造（窗口拆为 UserControl、输出类型改 Library），
-> 直接 subtree pull 上游会冲突，需要按改造后的结构手工合并。
+并入后对两模块内部做过结构性改造（窗口拆为 UserControl、输出类型改 Library），已固化为本仓版本，**不再从外部上游同步**。
 
 ## 首次推送到新仓库
 
@@ -165,8 +163,7 @@ git remote add origin https://github.com/<你的账号>/<新仓库名>.git
 git push -u origin master
 ```
 
-推送前若要瘦身，可先剔除 SshHelper 历史里 62.5MB 的 `publish.zip`
-（会改写 commit sha，届时 `ew` / `ssh` 的同步基线需要重新建立）。
+推送前若要瘦身，可先剔除 SshHelper 历史里 62.5MB 的 `publish.zip`（会改写 commit sha）。
 
 
 ## 已知待办
