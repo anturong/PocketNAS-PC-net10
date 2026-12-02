@@ -86,7 +86,7 @@ dotnet build PocketNAS-PC.sln -c Debug -p:SkipWebDavService=true -p:SkipFtpsServ
 | ① WebDAV | ✅ | 服务 + 界面，配置/端口/二维码/密码掩码均可用 |
 | ② SSH | ✅ | 服务配置 + 密钥 + 扫码导入 |
 | ③ FTPS | ✅ | 21 显式 / 990 隐式，服务 + 界面 + 二维码 |
-| ④ DLNA | ⬜ 未开工 | 方向存档 `docs/dlna-plan.md`，**开工前必须先回答那 4 个问题** |
+| ④ 投屏接收（原 DLNA 位） | ✅ | 自研 SSDP 发现 + 局域网 `/cast` + 播放器；默认无人值守、确认开关持久化；方向存档 `docs/dlna-plan.md` 仅作背景 |
 
 ---
 
