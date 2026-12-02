@@ -38,7 +38,7 @@ dotnet build PocketNAS-PC.sln -c Debug -p:SkipWebDavService=true -p:SkipFtpsServ
 - **自包含**：`ew` / `ssh` remote 已删，`easy_webdav` / `SshHelper` 作为仓内独立项目维护；所有 csproj 引用均为仓内相对路径，无外部绝对路径。
 - **.NET 10**：全部 csproj `net8.0(-windows)` → `net10.0(-windows)`；WebDAV / FTPS 保持服务形态、行为不变；统一 ServiceController 版本。
 - **托盘常驻**：安装时创建计划任务（AtLogOn + HighestAvailable + 当前交互用户，非 SYSTEM），满足 manifest 提权且不弹 UAC；默认勾选；卸载删任务。manifest 保持 `requireAdministrator` 不动。
-- **投屏无人值守**：`CastReceiver` 加"无人值守自动允许投屏"开关（默认关闭）；关闭时确认弹窗逐行不变，开启时跳过弹窗 + 托盘气泡 + 日志。
+- **投屏无人值守**：`CastOptions.RequireConfirm` 持久化，`CastReceiver` 启动时恢复；默认 `false`＝无人值守（手机投送直接播放、不弹确认框），勾选「投屏时弹确认框」后 `true`＝每次投屏弹确认。与安装完成页提示一致。
 - **多用户**：计划任务按安装时的当前用户绑定，明确限定单用户支持。
 
 **Debug / Release 配置各自独立**（相对程序位置解析），但 Windows 服务全局唯一，指向最后一次「安装服务」时所在目录。详见 README 对应章节。
