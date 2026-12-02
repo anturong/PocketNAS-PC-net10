@@ -85,7 +85,8 @@ try {
     Copy-Item -Path "$webSrc\*" -Destination $webDst -Force
 
     # 安卓端一起带上，装完就能扫码下载手机版
-    if (Test-Path $AndroidApk) {
+    # 没找到 APK 时 $AndroidApk 是空串，直接 Test-Path 会报“Path 参数为空字符串”，这里先判空
+    if ($AndroidApk -and (Test-Path -LiteralPath $AndroidApk)) {
         New-Item -ItemType Directory -Path (Join-Path $app "android") -Force | Out-Null
         Copy-Item $AndroidApk (Join-Path $app "android") -Force
     } else {
